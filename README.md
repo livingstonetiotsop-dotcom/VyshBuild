@@ -97,3 +97,104 @@ The Gateway handles downstream communication failures.
 
 - HTTP 503 is returned when a downstream service is unavailable or times out.
 - HTTP 502 is returned
+- when a downstream service returns an unsuccessful response or an invalid response.
+
+The Gateway also returns meaningful error messages to help identify the cause of communication failures.
+
+## 7. Data Persistence
+
+The system uses file-based storage with JSON metadata and reports.
+
+- File Storage saves uploaded artifacts in its storage directory.
+- Artifact metadata is saved as JSON files.
+- File Analysis saves generated build reports as JSON files.
+- Docker named volumes are used to preserve uploaded files and reports between container restarts.
+
+The Docker volumes are:
+
+- `storage_data` — stores uploaded artifacts and metadata.
+- `analysis_data` — stores generated analysis reports.
+
+## 8. Technologies Used
+
+- C#
+- .NET 8
+- ASP.NET Core Web API
+- HTTP for synchronous inter-service communication
+- Docker
+- Docker Compose
+- JSON for metadata and report persistence
+- Swagger / OpenAPI for API documentation
+
+## 9. Running the Application
+
+### Prerequisites
+
+Install:
+
+- Docker Desktop
+- Docker Compose
+
+### Start the services
+
+From the project root directory, execute:
+
+```bash
+docker compose up --build
+```
+
+Docker Compose builds and starts all three services.
+
+### Service addresses
+
+- API Gateway: http://localhost:5161
+- File Storage: http://localhost:5059
+- File Analysis: http://localhost:5269
+
+To stop the services, execute:
+
+```bash
+docker compose down
+```
+
+The named Docker volumes are preserved when using this command.
+
+## 10. Testing the Application
+
+The main submission workflow was tested using the API Gateway.
+
+A sample request can be sent using:
+
+```bash
+curl -X POST http://localhost:5161/api/submissions \
+  -F "studentName=Test Student" \
+  -F "assignmentId=HW3" \
+  -F "file=@sample-dotnet.zip"
+```
+
+The Gateway processes the submission by communicating with File Storage and File Analysis.
+
+A successful response contains the submission information and generated build report.
+
+The File Analysis endpoints can also be used to retrieve individual reports and reports associated with an assignment.
+
+## 11. AI Contribution
+
+AI tools were used as development assistance during this project.
+
+They helped with:
+
+- Understanding the microservices architecture.
+- Generating and improving parts of the C# implementation.
+- Debugging compilation and runtime errors.
+- Preparing Dockerfiles and Docker Compose configuration.
+- Writing and improving project documentation.
+
+The project was reviewed, modified, built, and tested during development. AI was used as an assistant, while the implementation and final submission were reviewed by the student.
+
+## 12. Limitations
+
+- The analysis service performs heuristic structural checks rather than actual compilation.
+- A Passed report indicates that the expected project structure was detected; it does not guarantee that the submitted program compiles or runs correctly.
+- The system currently uses local file-based persistence rather than a database.
+- The report dashboard is included in the Gateway source, but its Docker deployment has not been verified.
