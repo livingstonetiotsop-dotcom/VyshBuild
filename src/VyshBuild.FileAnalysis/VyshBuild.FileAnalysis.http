@@ -1,0 +1,6 @@
+@VyshBuild.FileAnalysis_HostAddress = http://localhost:5269
+
+GET {{VyshBuild.FileAnalysis_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

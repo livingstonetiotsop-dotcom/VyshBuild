@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VyshBuild Teacher Dashboard</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, sans-serif; background: #f3f5fa; color: #172033; }
+header { background: #172554; color: white; padding: 28px 6%; }
+header h1 { margin: 0 0 8px; }
+header p { margin: 0; color: #cbd5e1; }
+main { max-width: 1100px; margin: 35px auto; padding: 0 20px; }
+.toolbar { display: flex; align-items: end; gap: 12px; margin-bottom: 22px; }
+label { display: grid; gap: 7px; font-weight: bold; }
+input, button { padding: 12px; border-radius: 7px; font-size: 14px; }
+input { border: 1px solid #cbd5e1; }
+button { background: #2563eb; color: white; border: 0; cursor: pointer; font-weight: bold; }
+.cards { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 25px; }
+.card, .panel { background: white; padding: 22px; border-radius: 12px; border: 1px solid #e5eaf2; }
+.card small { color: #64748b; }
+.number { font-size: 30px; font-weight: bold; margin-top: 10px; }
+.green { color: #15803d; }
+.red { color: #dc2626; }
+#message { margin: 15px 0; color: #64748b; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { padding: 14px 10px; border-bottom: 1px solid #e5eaf2; }
+th { color: #64748b; font-size: 12px; }
+.pass { background: #dcfce7; color: #166534; }
+.fail { background: #fee2e2; color: #991b1b; }
+.status { padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+.empty { text-align: center; color: #64748b; padding: 25px; }
+.table-wrap { overflow-x: auto; }
+@media(max-width:700px) { .cards { grid-template-columns: repeat(2,1fr); } }
+</style>
+</head>
+<body>
+<header>
+<h1>VyshBuild</h1>
+<p>Teacher Dashboard - Student Build Analysis Reports</p>
+</header>
+<main>
+<div class="toolbar">
+<label>Assignment ID
+<input id="assignment" value="HW3">
+</label>
+<button id="load">Load Reports</button>
+</div>
+<div id="message">Loading reports...</div>
+<section class="cards">
+<div class="card"><small>Total Submissions</small><div class="number" id="total">-</div></div>
+<div class="card"><small>Passed</small><div class="number green" id="passed">-</div></div>
+<div class="card"><small>Failed</small><div class="number red" id="failed">-</div></div>
+<div class="card"><small>Success Rate</small><div class="number" id="rate">-</div></div>
+</section>
+<section class="panel">
+<h2>Submission Reports</h2>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Student</th><th>Assignment</th><th>Status</th><th>Analyzed At</th><th>Report ID</th></tr></thead>
+<tbody id="reports"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody>
+</table>
+</div>
+</section>
+</main>
+<script>
+const el = id => document.getElementById(id);
+function safe(value) {
+ return String(value ?? "").replace(/[&<>"\x27]/g, c => ({
+ "&":"&amp;", "<":"&lt;", ">":"&gt;", "\"":"&quot;", "\x27":"&#39;"
+ })[c]);
+}
+async function loadReports() {
+ const assignment = el("assignment").value.trim();
+ if (!assignment) { el("message").textContent = "Enter an assignment ID."; return; }
+ el("message").textContent = "Loading reports...";
+ try {
+  const response = await fetch("/api/assignments/" + encodeURIComponent(assignment) + "/reports");
+  if (!response.ok) throw new Error("Request failed: HTTP " + response.status);
+  const reports = await response.json();
+  if (!Array.isArray(reports)) throw new Error("Unexpected report data.");
+  const passed = reports.filter(r => r.successful === true).length;
+  const failed = reports.length - passed;
+  el("total").textContent = reports.length;
+  el("passed").textContent = passed;
+  el("failed").textContent = failed;
+  el("rate").textContent = (reports.length ? Math.round(passed / reports.length * 100) : 0) + "%";
+  el("message").textContent = reports.length + " report(s) loaded for " + assignment + ".";
+  el("reports").innerHTML = reports.length ? reports.map(r => {
+   const ok = r.successful === true;
+   return "<tr><td>" + safe(r.studentName) +
+    "</td><td>" + safe(r.assignmentId) +
+    "</td><td><span class=\"status " + (ok ? "pass" : "fail") + "\">" + safe(r.status) +
+    "</span></td><td>" + safe(r.analyzedAt ? new Date(r.analyzedAt).toLocaleString() : "-") +
+    "</td><td>" + safe(String(r.id || "").slice(0,8)) + "</td></tr>";
+  }).join("") : "<tr><td colspan=\"5\" class=\"empty\">No reports found.</td></tr>";
+ } catch (error) {
+  el("message").textContent = error.message;
+  el("reports").innerHTML = "<tr><td colspan=\"5\" class=\"empty\">Could not load reports.</td></tr>";
+ }
+}
+el("load").addEventListener("click", loadReports);
+el("assignment").addEventListener("keydown", event => { if (event.key === "Enter") loadReports(); });
+loadReports();
+</script>
+</body>
+</html>

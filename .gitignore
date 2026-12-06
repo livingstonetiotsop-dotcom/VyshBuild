@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+.DS_Store
+*.user
+*.suo
+src/VyshBuild.FileStorage/Storage/
+src/VyshBuild.FileAnalysis/Reports/
